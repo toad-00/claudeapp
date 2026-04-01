@@ -1,0 +1,232 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans, 'Georgia', serif); }
+  .app { display: flex; height: 600px; background: #f5f3ef; border-radius: var(--border-radius-lg); overflow: hidden; border: 0.5px solid var(--color-border-tertiary); }
+
+  .sidebar { width: 52px; background: #ede9e3; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; border-right: 0.5px solid var(--color-border-tertiary); flex-shrink: 0; }
+  .sidebar-btn { width: 36px; height: 36px; border-radius: var(--border-radius-md); border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary, #666); transition: background 0.15s; }
+  .sidebar-btn:hover { background: rgba(0,0,0,0.07); }
+  .sidebar-btn svg { width: 18px; height: 18px; }
+  .sidebar-btn.active { background: rgba(0,0,0,0.1); }
+  .sidebar-spacer { flex: 1; }
+
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar { display: flex; justify-content: flex-end; padding: 10px 16px; }
+  .plan-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary, #888); background: rgba(0,0,0,0.06); border-radius: 20px; padding: 4px 12px; }
+  .upgrade-link { color: #C45C34; font-size: 12px; cursor: pointer; text-decoration: none; }
+  .upgrade-link:hover { text-decoration: underline; }
+
+  .chat-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
+
+  .welcome-section { text-align: center; margin-bottom: 32px; }
+  .logo-icon { width: 36px; height: 36px; margin-bottom: 12px; }
+  .welcome-title { font-size: 28px; font-weight: 500; color: var(--color-text-primary, #1a1a1a); letter-spacing: -0.5px; font-family: var(--font-serif, Georgia); }
+
+  .messages-container { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
+  .message { max-width: 80%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.6; }
+  .message.user { align-self: flex-end; background: #e8e4dd; color: var(--color-text-primary); border-bottom-right-radius: 4px; }
+  .message.assistant { align-self: flex-start; background: var(--color-background-primary, #fff); border: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); border-bottom-left-radius: 4px; }
+
+  .input-wrapper { width: 100%; max-width: 640px; }
+  .input-box { background: var(--color-background-primary, #fff); border: 0.5px solid var(--color-border-tertiary); border-radius: 16px; padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 10px; }
+  .input-box textarea { border: none; outline: none; resize: none; font-size: 15px; color: var(--color-text-primary); background: transparent; font-family: inherit; line-height: 1.5; width: 100%; min-height: 24px; max-height: 120px; }
+  .input-box textarea::placeholder { color: var(--color-text-tertiary, #aaa); }
+  .input-footer { display: flex; align-items: center; justify-content: space-between; }
+  .input-left { display: flex; align-items: center; gap: 8px; }
+  .attach-btn { width: 28px; height: 28px; border-radius: 50%; border: 0.5px solid var(--color-border-secondary); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary); font-size: 16px; transition: background 0.15s; }
+  .attach-btn:hover { background: var(--color-background-secondary); }
+  .model-select { font-size: 13px; color: var(--color-text-secondary); background: transparent; border: none; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+  .model-select:hover { color: var(--color-text-primary); }
+  .send-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #2d2d2b; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity 0.15s; }
+  .send-btn:hover { opacity: 0.8; }
+  .send-btn svg { width: 14px; height: 14px; color: #fff; }
+  .send-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  .tools-bar { padding: 8px 16px; border-top: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: space-between; background: var(--color-background-primary, #fff); }
+  .tools-label { font-size: 12px; color: var(--color-text-secondary); }
+  .tools-icons { display: flex; gap: 8px; }
+  .tool-icon { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; opacity: 0.6; transition: opacity 0.15s; }
+  .tool-icon:hover { opacity: 1; }
+
+  .thinking { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #aaa; animation: bounce 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+
+  .hidden { display: none !important; }
+</style>
+
+<div class="app">
+  <div class="sidebar">
+    <button class="sidebar-btn" title="메뉴">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    </button>
+    <button class="sidebar-btn" title="새 채팅" id="new-chat-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="sidebar-btn" title="검색">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+    </button>
+    <button class="sidebar-btn" title="프로젝트">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 3H8a2 2 0 00-2 2v2h12V5a2 2 0 00-2-2z"/></svg>
+    </button>
+    <button class="sidebar-btn active" title="채팅">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    </button>
+    <button class="sidebar-btn" title="저장">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    </button>
+    <div class="sidebar-spacer"></div>
+    <button class="sidebar-btn" title="설정">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    </button>
+    <button class="sidebar-btn" title="API">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+    </button>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="plan-badge">
+        무료 요금제 · <span class="upgrade-link">업그레이드</span>
+      </div>
+    </div>
+
+    <div class="chat-area" id="chat-area">
+      <div id="welcome-section" class="welcome-section">
+        <svg class="logo-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 3L21.5 10.5L29.5 7.5L26.5 15.5L34 19L26.5 22.5L29.5 30.5L21.5 27.5L18 35L14.5 27.5L6.5 30.5L9.5 22.5L2 19L9.5 15.5L6.5 7.5L14.5 10.5L18 3Z" fill="#C45C34" opacity="0.9"/>
+        </svg>
+        <div class="welcome-title" id="welcome-title">SeIn님, 다시 오셨네요</div>
+      </div>
+      <div class="messages-container" id="messages-container"></div>
+    </div>
+
+    <div style="padding: 0 16px 12px; display: flex; flex-direction: column; align-items: center;">
+      <div class="input-wrapper">
+        <div class="input-box">
+          <textarea id="user-input" rows="1" placeholder="오늘 어떤 도움을 드릴까요?" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+          <div class="input-footer">
+            <div class="input-left">
+              <button class="attach-btn" title="파일 첨부">+</button>
+              <div class="model-select" onclick="toggleModel()">
+                <span id="model-name">Sonnet 4.6</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
+            <button class="send-btn" id="send-btn" onclick="sendMessage()" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tools-bar">
+      <span class="tools-label">Claude에 도구 연결</span>
+      <div class="tools-icons">
+        <div class="tool-icon" style="background:#2db48a;color:#fff;font-size:9px;font-weight:600;">N</div>
+        <div class="tool-icon" style="background:#f97316;color:#fff;font-size:9px;">◉</div>
+        <div class="tool-icon" style="background:#3b82f6;color:#fff;font-size:9px;">A</div>
+        <div class="tool-icon" style="background:#10b981;color:#fff;font-size:9px;">✦</div>
+        <div class="tool-icon" style="background:#ef4444;color:#fff;font-size:9px;">C</div>
+        <div class="tool-icon" style="background:#6b7280;color:#fff;font-size:9px;">▶</div>
+        <div class="tool-icon" style="color:var(--color-text-secondary);font-size:14px;">›</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const textarea = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+const messagesContainer = document.getElementById('messages-container');
+const welcomeSection = document.getElementById('welcome-section');
+const chatArea = document.getElementById('chat-area');
+let conversationHistory = [];
+let isThinking = false;
+
+textarea.addEventListener('input', () => {
+  sendBtn.disabled = textarea.value.trim() === '' || isThinking;
+});
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled) sendMessage();
+  }
+}
+
+function addMessage(role, text) {
+  welcomeSection.classList.add('hidden');
+  const div = document.createElement('div');
+  div.className = 'message ' + role;
+  div.textContent = text;
+  messagesContainer.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  return div;
+}
+
+function addThinking() {
+  welcomeSection.classList.add('hidden');
+  const div = document.createElement('div');
+  div.className = 'message assistant';
+  div.innerHTML = '<div class="thinking"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  messagesContainer.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  return div;
+}
+
+async function sendMessage() {
+  const text = textarea.value.trim();
+  if (!text || isThinking) return;
+  isThinking = true;
+  sendBtn.disabled = true;
+  textarea.value = '';
+  textarea.style.height = 'auto';
+  addMessage('user', text);
+  conversationHistory.push({ role: 'user', content: text });
+  const thinkingEl = addThinking();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: '당신은 SeIn님을 돕는 Claude입니다. 한국어로 친절하고 간결하게 답변하세요.',
+        messages: conversationHistory
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.map(b => b.text || '').join('') || '죄송합니다, 오류가 발생했어요.';
+    thinkingEl.remove();
+    addMessage('assistant', reply);
+    conversationHistory.push({ role: 'assistant', content: reply });
+  } catch(e) {
+    thinkingEl.remove();
+    addMessage('assistant', '연결에 문제가 생겼어요. 다시 시도해 주세요.');
+  }
+  isThinking = false;
+  sendBtn.disabled = textarea.value.trim() === '';
+}
+
+document.getElementById('new-chat-btn').addEventListener('click', () => {
+  conversationHistory = [];
+  messagesContainer.innerHTML = '';
+  welcomeSection.classList.remove('hidden');
+});
+
+function toggleModel() {
+  const name = document.getElementById('model-name');
+  name.textContent = name.textContent === 'Sonnet 4.6' ? 'Opus 4.6' : 'Sonnet 4.6';
+}
+</script>
